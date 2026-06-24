@@ -1,0 +1,14 @@
+# Sistema operativo
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Vercel
+.vercel/
+
+# Editores
+.vscode/
+.idea/
+
+# Claude Code (ajustes locales)
+.claude/

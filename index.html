@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Collar con resorte sobre barra curva</title>
+<style>
+  :root{
+    --blue:#0b78bd;
+    --blue2:#e8f4ff;
+    --ink:#17202a;
+    --muted:#627184;
+    --track:#9fb6c8;
+    --track-dark:#55758d;
+    --spring:#2f3a45;
+    --collar:#e7865f;
+    --panel:#ffffff;
+    --bg:#f6f9fc;
+  }
+
+  *{box-sizing:border-box}
+
+  body{
+    margin:0;
+    font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    background:linear-gradient(180deg,#f7fbff,#eef5fb);
+    color:var(--ink);
+  }
+
+  .app{
+    min-height:100vh;
+    display:grid;
+    grid-template-columns:minmax(0,1fr) 340px;
+    gap:18px;
+    padding:18px;
+  }
+
+  .stage{
+    background:#fff;
+    border:1px solid #d8e4ee;
+    border-radius:10px;
+    overflow:hidden;
+    min-height:520px;
+    display:flex;
+    flex-direction:column;
+  }
+
+  .topbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:12px 16px;
+    border-bottom:1px solid #dce7f0;
+    background:#fbfdff;
+    gap:12px;
+  }
+
+  h1{
+    margin:0;
+    font-size:18px;
+    color:#0b4f83;
+  }
+
+  .badge{
+    font-size:13px;
+    color:#36556d;
+    background:var(--blue2);
+    border:1px solid #c6e2f8;
+    padding:6px 9px;
+    border-radius:999px;
+    white-space:nowrap;
+  }
+
+  canvas{
+    width:100%;
+    flex:1;
+    min-height:470px;
+    display:block;
+  }
+
+  .panel{
+    background:#fff;
+    border:1px solid #d8e4ee;
+    border-radius:10px;
+    padding:16px;
+    align-self:start;
+  }
+
+  .panel h2{
+    font-size:16px;
+    margin:0 0 12px;
+    color:#0b4f83;
+  }
+
+  .control{
+    margin:16px 0;
+  }
+
+  .row{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    gap:12px;
+    margin-bottom:8px;
+  }
+
+  label{
+    font-weight:700;
+    font-size:14px;
+  }
+
+  output{
+    font-variant-numeric:tabular-nums;
+    font-size:14px;
+    color:#234b67;
+    background:#eef7ff;
+    padding:3px 8px;
+    border-radius:999px;
+  }
+
+  input[type="range"]{
+    width:100%;
+    accent-color:var(--blue);
+  }
+
+  .fixed{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:8px;
+    margin:12px 0 14px;
+  }
+
+  .chip{
+    border:1px solid #dbe7f0;
+    background:#f8fbfe;
+    border-radius:8px;
+    padding:9px;
+    font-size:13px;
+  }
+
+  .chip strong{
+    display:block;
+    color:#0b4f83;
+    font-size:12px;
+    margin-bottom:2px;
+  }
+
+  .buttons{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:8px;
+    margin:14px 0;
+  }
+
+  button{
+    border:0;
+    border-radius:8px;
+    padding:10px 12px;
+    font-weight:700;
+    cursor:pointer;
+    background:#0b78bd;
+    color:#fff;
+  }
+
+  button.secondary{
+    background:#e9f1f7;
+    color:#24475f;
+  }
+
+  .readout{
+    margin-top:12px;
+    border-top:1px solid #e2edf5;
+    padding-top:12px;
+    display:grid;
+    gap:8px;
+  }
+
+  .metric{
+    display:flex;
+    justify-content:space-between;
+    gap:10px;
+    font-size:14px;
+  }
+
+  .metric span:last-child{
+    font-variant-numeric:tabular-nums;
+    font-weight:700;
+    color:#0b4f83;
+    text-align:right;
+  }
+
+  .notice{
+    margin-top:12px;
+    font-size:13px;
+    line-height:1.35;
+    color:#5b6b7b;
+    background:#f7fafc;
+    border:1px solid #e1ebf2;
+    border-radius:8px;
+    padding:10px;
+  }
+
+  .formula{
+    font-size:13px;
+    line-height:1.45;
+    color:#34495e;
+    background:#fbfdff;
+    border:1px solid #e1ebf2;
+    border-radius:8px;
+    padding:10px;
+    margin-top:12px;
+  }
+
+  @media (max-width:900px){
+    .app{
+      grid-template-columns:1fr;
+      padding:12px;
+    }
+    .panel{
+      width:100%;
+    }
+    .topbar{
+      align-items:flex-start;
+      flex-direction:column;
+    }
+  }
+</style>
+</head>
+<body>
+  <main class="app">
+    <section class="stage">
+      <div class="topbar">
+        <h1>Collar sin fricción unido a un resorte</h1>
+        <div class="badge">Trayectoria: arco circular + tramo horizontal</div>
+      </div>
+      <canvas id="scene"></canvas>
+    </section>
+
+    <aside class="panel">
+      <h2>Variables deslizantes</h2>
+
+      <div class="control">
+        <div class="row">
+          <label for="mass">Masa m</label>
+          <output id="massOut">3.00 kg</output>
+        </div>
+        <input id="mass" type="range" min="0.5" max="10" step="0.1" value="3">
+      </div>
+
+      <div class="control">
+        <div class="row">
+          <label for="springK">Constante k</label>
+          <output id="springOut">200 N/m</output>
+        </div>
+        <input id="springK" type="range" min="20" max="600" step="5" value="200">
+      </div>
+
+      <div class="fixed">
+        <div class="chip">
+          <strong>Longitud natural</strong>
+          ℓ₀ = 0.400 m
+        </div>
+        <div class="chip">
+          <strong>Radio fijo</strong>
+          R = 0.800 m
+        </div>
+      </div>
+
+      <div class="buttons">
+        <button id="toggle">Pausar</button>
+        <button id="reset" class="secondary">Reiniciar</button>
+      </div>
+
+      <div class="readout">
+        <div class="metric"><span>Tiempo</span><span id="timeOut">0.00 s</span></div>
+        <div class="metric"><span>Posición sobre la barra</span><span id="sOut">0.000 m</span></div>
+        <div class="metric"><span>Longitud del resorte</span><span id="lenOut">0.800 m</span></div>
+        <div class="metric"><span>Rapidez instantánea</span><span id="vOut">0.00 m/s</span></div>
+        <div class="metric"><span>Rapidez esperada en B</span><span id="vBOut">1.54 m/s</span></div>
+      </div>
+
+      <div class="formula">
+        Se usa conservación de energía:
+        <br>
+        <strong>½mv² + ½k(ℓ−ℓ₀)² − mgy = constante</strong>.
+        <br>
+        Aquí y apunta hacia abajo, de modo que al caer la energía gravitatoria se transforma en energía cinética y deformación del resorte.
+      </div>
+
+      <div class="notice" id="notice">
+        Con m = 3.00 kg y k = 200 N/m, el collar llega a B con una rapidez cercana a 1.54 m/s.
+      </div>
+    </aside>
+  </main>
+
+<script>
+(() => {
+  const canvas = document.getElementById("scene");
+  const ctx = canvas.getContext("2d");
+
+  const massSlider = document.getElementById("mass");
+  const kSlider = document.getElementById("springK");
+  const massOut = document.getElementById("massOut");
+  const springOut = document.getElementById("springOut");
+  const timeOut = document.getElementById("timeOut");
+  const sOut = document.getElementById("sOut");
+  const lenOut = document.getElementById("lenOut");
+  const vOut = document.getElementById("vOut");
+  const vBOut = document.getElementById("vBOut");
+  const notice = document.getElementById("notice");
+  const toggleBtn = document.getElementById("toggle");
+  const resetBtn = document.getElementById("reset");
+
+  const g = 9.81;
+  const R = 0.8;
+  const l0 = 0.4;
+  const horizontal = 0.6;
+  const arcLen = Math.PI * R / 2;
+  const totalLen = arcLen + horizontal;
+
+  let m = Number(massSlider.value);
+  let k = Number(kSlider.value);
+  let s = 0;
+  let v = 0;
+  let t = 0;
+  let playing = true;
+  let reachedB = false;
+  let last = performance.now();
+
+  function resize(){
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+
+  window.addEventListener("resize", resize);
+  resize();
+
+  function pointAt(S){
+    if(S <= arcLen){
+      const theta = Math.PI - S / R;
+      return {
+        x: R * Math.cos(theta),
+        y: R * Math.sin(theta),
+        theta,
+        segment: "arc"
+      };
+    }
+    return {
+      x: S - arcLen,
+      y: R,
+      theta: Math.PI / 2,
+      segment: "line"
+    };
+  }
+
+  function springLengthAt(S){
+    const p = pointAt(S);
+    return Math.hypot(p.x, p.y);
+  }
+
+  function potentialAt(S){
+    const p = pointAt(S);
+    const ell = Math.hypot(p.x, p.y);
+    return 0.5 * k * (ell - l0) ** 2 - m * g * p.y;
+  }
+
+  function initialEnergy(){
+    return potentialAt(0);
+  }
+
+  function speedByEnergy(S){
+    const value = (2 / m) * (initialEnergy() - potentialAt(S));
+    return Math.sqrt(Math.max(0, value));
+  }
+
+  function speedAtB(){
+    const val = speedByEnergy(totalLen);
+    const canReach = initialEnergy() >= potentialAt(totalLen) - 1e-9;
+    return { val, canReach };
+  }
+
+  function accelerationAt(S){
+    if(S <= arcLen){
+      const theta = Math.PI - S / R;
+      const dyDs = -Math.cos(theta);
+      const dUds = -m * g * dyDs;
+      return -dUds / m;
+    }
+
+    const x = S - arcLen;
+    const ell = Math.hypot(x, R);
+    const dUds = k * (ell - l0) * x / ell;
+    return -dUds / m;
+  }
+
+  function updateLabels(){
+    m = Number(massSlider.value);
+    k = Number(kSlider.value);
+
+    massOut.textContent = `${m.toFixed(2)} kg`;
+    springOut.textContent = `${k.toFixed(0)} N/m`;
+
+    const p = pointAt(s);
+    const ell = Math.hypot(p.x, p.y);
+    const vb = speedAtB();
+
+    timeOut.textContent = `${t.toFixed(2)} s`;
+    sOut.textContent = `${s.toFixed(3)} m`;
+    lenOut.textContent = `${ell.toFixed(3)} m`;
+    vOut.textContent = `${Math.abs(v).toFixed(2)} m/s`;
+    vBOut.textContent = vb.canReach ? `${vb.val.toFixed(2)} m/s` : "no llega";
+
+    if(vb.canReach){
+      notice.textContent = `Para estos valores, el collar puede llegar a B. La rapidez ideal en B es ${vb.val.toFixed(2)} m/s.`;
+    }else{
+      notice.textContent = "Con estos valores, el resorte almacena demasiada energía y el collar se detiene antes de llegar a B.";
+    }
+  }
+
+  function reset(){
+    s = 0;
+    v = 0;
+    t = 0;
+    reachedB = false;
+    playing = true;
+    toggleBtn.textContent = "Pausar";
+    last = performance.now();
+    updateLabels();
+  }
+
+  massSlider.addEventListener("input", reset);
+  kSlider.addEventListener("input", reset);
+
+  toggleBtn.addEventListener("click", () => {
+    playing = !playing;
+    toggleBtn.textContent = playing ? "Pausar" : "Reproducir";
+    last = performance.now();
+  });
+
+  resetBtn.addEventListener("click", reset);
+
+  function worldToCanvasFactory(){
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+
+    const margin = Math.max(32, Math.min(w,h) * 0.07);
+    const worldMinX = -0.98;
+    const worldMaxX = 0.86;
+    const worldMinY = -0.18;
+    const worldMaxY = 1.05;
+
+    const scale = Math.min(
+      (w - 2 * margin) / (worldMaxX - worldMinX),
+      (h - 2 * margin) / (worldMaxY - worldMinY)
+    );
+
+    const ox = margin - worldMinX * scale + (w - 2 * margin - (worldMaxX - worldMinX) * scale) / 2;
+    const oy = margin - worldMinY * scale + (h - 2 * margin - (worldMaxY - worldMinY) * scale) / 2;
+
+    return {
+      scale,
+      x: X => ox + X * scale,
+      y: Y => oy + Y * scale
+    };
+  }
+
+  function drawSpring(toX, toY, map){
+    const ax = map.x(0), ay = map.y(0);
+    const bx = map.x(toX), by = map.y(toY);
+
+    const dx = bx - ax, dy = by - ay;
+    const len = Math.hypot(dx, dy);
+    if(len < 1) return;
+
+    const ux = dx / len, uy = dy / len;
+    const nx = -uy, ny = ux;
+    const startPad = 15;
+    const endPad = 18;
+    const coils = 12;
+    const amp = 8;
+
+    ctx.beginPath();
+    ctx.moveTo(ax, ay);
+
+    const sx = ax + ux * startPad;
+    const sy = ay + uy * startPad;
+    ctx.lineTo(sx, sy);
+
+    for(let i = 0; i <= coils * 2; i++){
+      const q = i / (coils * 2);
+      const base = startPad + q * (len - startPad - endPad);
+      const side = i === 0 || i === coils * 2 ? 0 : (i % 2 === 0 ? -amp : amp);
+      ctx.lineTo(ax + ux * base + nx * side, ay + uy * base + ny * side);
+    }
+
+    ctx.lineTo(bx, by);
+    ctx.strokeStyle = "#2f3a45";
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+  }
+
+  function drawTrack(map){
+    ctx.lineCap = "round";
+
+    ctx.beginPath();
+    for(let i = 0; i <= 80; i++){
+      const S = arcLen * i / 80;
+      const p = pointAt(S);
+      const X = map.x(p.x);
+      const Y = map.y(p.y);
+      if(i === 0) ctx.moveTo(X,Y);
+      else ctx.lineTo(X,Y);
+    }
+    ctx.lineTo(map.x(horizontal), map.y(R));
+
+    ctx.strokeStyle = "#d8e6ef";
+    ctx.lineWidth = 26;
+    ctx.stroke();
+
+    ctx.strokeStyle = "#9fb6c8";
+    ctx.lineWidth = 19;
+    ctx.stroke();
+
+    ctx.strokeStyle = "#55758d";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(map.x(-R - 0.06), map.y(0));
+    ctx.lineTo(map.x(-R + 0.10), map.y(0));
+    ctx.strokeStyle = "#34495e";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([7,5]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = "#17202a";
+    ctx.font = "700 16px system-ui";
+    ctx.fillText("A", map.x(-R - 0.02), map.y(0) + 28);
+    ctx.fillText("B", map.x(horizontal) + 8, map.y(R) - 12);
+  }
+
+  function drawSupports(map){
+    const ax = map.x(0), ay = map.y(0);
+
+    ctx.fillStyle = "#d8d8d8";
+    ctx.strokeStyle = "#a7a7a7";
+    ctx.lineWidth = 1.5;
+
+    ctx.beginPath();
+    ctx.rect(ax - 42, ay - 34, 84, 13);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(ax - 25, ay - 21);
+    ctx.lineTo(ax + 25, ay - 21);
+    ctx.lineTo(ax + 14, ay - 7);
+    ctx.lineTo(ax - 14, ay - 7);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(ax, ay, 5, 0, Math.PI * 2);
+    ctx.fillStyle = "#1d5d82";
+    ctx.fill();
+
+    const bx = map.x(horizontal);
+    const by = map.y(R);
+    ctx.fillStyle = "#d8d8d8";
+    ctx.strokeStyle = "#a7a7a7";
+    ctx.beginPath();
+    ctx.rect(bx + 18, by - 42, 14, 84);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  function drawDimensions(map){
+    const x0 = map.x(0);
+    const y0 = map.y(0);
+    const yR = map.y(R);
+    const xB = map.x(horizontal);
+
+    ctx.strokeStyle = "#8da3b3";
+    ctx.fillStyle = "#466173";
+    ctx.lineWidth = 1.4;
+    ctx.font = "13px system-ui";
+
+    ctx.setLineDash([5,5]);
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x0, yR);
+    ctx.stroke();
+
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.moveTo(x0 + 16, y0);
+    ctx.lineTo(x0 + 16, yR);
+    ctx.stroke();
+    ctx.fillText("R = 0.8 m", x0 + 24, (y0 + yR) / 2);
+
+    ctx.beginPath();
+    ctx.moveTo(x0, yR + 30);
+    ctx.lineTo(xB, yR + 30);
+    ctx.stroke();
+    ctx.fillText("0.6 m", (x0 + xB) / 2 - 18, yR + 50);
+  }
+
+  function drawCollar(p, map){
+    const X = map.x(p.x), Y = map.y(p.y);
+    const size = 34;
+
+    ctx.save();
+    if(p.segment === "arc"){
+      ctx.translate(X,Y);
+      ctx.rotate(Math.PI / 4 - p.theta);
+    }else{
+      ctx.translate(X,Y);
+      ctx.rotate(0);
+    }
+
+    const grad = ctx.createLinearGradient(-size/2,-size/2,size/2,size/2);
+    grad.addColorStop(0,"#f4b28c");
+    grad.addColorStop(1,"#c45743");
+
+    ctx.fillStyle = grad;
+    ctx.strokeStyle = "#8f3c35";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(-size/2, -size/2, size, size, 5);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#7b2d2a";
+    ctx.beginPath();
+    ctx.arc(0,0,4,0,Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawEnergyBars(){
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+
+    const E0 = initialEnergy();
+    const p = pointAt(s);
+    const ell = Math.hypot(p.x,p.y);
+    const Ug = -m * g * p.y;
+    const Us = 0.5 * k * (ell - l0) ** 2;
+    const K = 0.5 * m * v * v;
+
+    const vals = [
+      {name:"Cinética", value:Math.max(0,K), color:"#0b78bd"},
+      {name:"Resorte", value:Math.max(0,Us), color:"#d66b3d"},
+      {name:"Grav.", value:Math.max(0,-Ug), color:"#51a36b"}
+    ];
+
+    const maxVal = Math.max(10, ...vals.map(v => v.value), Math.abs(E0));
+    const x = 18, y = h - 92, bw = 170, bh = 12;
+
+    ctx.font = "12px system-ui";
+    ctx.fillStyle = "rgba(255,255,255,0.9)";
+    ctx.strokeStyle = "#d7e4ee";
+    ctx.beginPath();
+    ctx.roundRect(x - 10, y - 22, 226, 92, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#24475f";
+    ctx.font = "700 12px system-ui";
+    ctx.fillText("Energía aproximada", x, y - 5);
+
+    vals.forEach((item, i) => {
+      const yy = y + i * 22 + 8;
+      ctx.fillStyle = "#eef3f7";
+      ctx.beginPath();
+      ctx.roundRect(x, yy, bw, bh, 6);
+      ctx.fill();
+
+      ctx.fillStyle = item.color;
+      ctx.beginPath();
+      ctx.roundRect(x, yy, bw * item.value / maxVal, bh, 6);
+      ctx.fill();
+
+      ctx.fillStyle = "#42576a";
+      ctx.font = "12px system-ui";
+      ctx.fillText(item.name, x + bw + 10, yy + 10);
+    });
+  }
+
+  function draw(){
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    ctx.clearRect(0,0,w,h);
+
+    const map = worldToCanvasFactory();
+    const p = pointAt(s);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0,0,w,h);
+
+    drawDimensions(map);
+    drawSupports(map);
+    drawTrack(map);
+    drawSpring(p.x,p.y,map);
+    drawCollar(p,map);
+
+    ctx.fillStyle = "#0b4f83";
+    ctx.font = "700 15px system-ui";
+    ctx.fillText("Punto fijo del resorte", map.x(0) + 12, map.y(0) - 42);
+
+    ctx.fillStyle = "#50687a";
+    ctx.font = "13px system-ui";
+    ctx.fillText("El collar parte desde A en reposo y cae sin fricción.", 18, 28);
+
+    if(reachedB){
+      ctx.fillStyle = "#0b78bd";
+      ctx.font = "700 16px system-ui";
+      ctx.fillText("Llegó a B", map.x(horizontal) - 18, map.y(R) - 52);
+    }
+
+    drawEnergyBars();
+  }
+
+  function step(dt){
+    if(!playing || reachedB) return;
+
+    const maxDt = 1 / 240;
+    let remaining = Math.min(dt, 0.05);
+
+    while(remaining > 0){
+      const h = Math.min(maxDt, remaining);
+      const a = accelerationAt(s);
+
+      v += a * h;
+      s += v * h;
+
+      if(s < 0){
+        s = 0;
+        v = 0;
+      }
+
+      if(s >= totalLen){
+        s = totalLen;
+        v = speedAtB().val;
+        reachedB = true;
+        playing = false;
+        toggleBtn.textContent = "Reproducir";
+        break;
+      }
+
+      if(Math.abs(v) < 0.002 && s > arcLen && accelerationAt(s) < 0){
+        const canReach = initialEnergy() >= potentialAt(totalLen);
+        if(!canReach && speedByEnergy(s) < 0.005){
+          v = 0;
+        }
+      }
+
+      t += h;
+      remaining -= h;
+    }
+  }
+
+  function loop(now){
+    const dt = (now - last) / 1000;
+    last = now;
+
+    step(dt);
+    updateLabels();
+    draw();
+
+    requestAnimationFrame(loop);
+  }
+
+  updateLabels();
+  draw();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
